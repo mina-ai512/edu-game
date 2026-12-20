@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050918">
+  <title>星航小隊：太陽系救援任務</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- 只使用本地 three.js r160（無 CDN）；相對路徑可在 GitHub Pages 子路徑運作 -->
+  <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="stage"></canvas>
+    <div id="ui"></div>
+    <div id="loading" class="overlay-msg"><div><h2>星航小隊</h2><p>正在準備星艦……</p></div></div>
+  </div>
+  <script>
+    // 非 module 的偵測：太舊的瀏覽器（沒有 importmap）直接提示更新，而不是永遠卡在載入畫面
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+      var box = document.getElementById('loading');
+      if (box) box.innerHTML = '<div><h2>請更新瀏覽器</h2><p>這個遊戲需要較新的瀏覽器（iOS 16.4 以上／最新版 Chrome、Edge、Safari）。</p></div>';
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

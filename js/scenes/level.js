@@ -17,6 +17,7 @@ const STEP_INTERVAL = 0.36;   // 腳步聲間隔（秒）
 const CAM_MIN_CLEAR = 1.0;      // 鏡頭離地最小高度
 const PUNCH_FOV = 7;          // 答對鏡頭推近的 fov 減少量（度）
 const MIN_GUARDIAN_GAP = 1.5; // 與提問者最小距離，避免穿模
+const PROP_GAP = 0.4;         // 與擋路道具外圈的距離（玩家身體半徑）
 // 對話鏡頭：back 在玩家身後、side 往右偏、height 高度、shift 畫面上推比例（讓出下方面板）
 const TALK_CAM = {
   landscape: { back: 1.7, side: 3.3, height: 2.1, shift: 0.14, shiftX: -0.03 },
@@ -92,6 +93,13 @@ function applyBounds(L) {
   const p = L.player.pos;
   const r = Math.hypot(p.x, p.z);
   if (r > L.env.radius) { p.x *= L.env.radius / r; p.z *= L.env.radius / r; }
+  // 擋路道具（目前只有土星站有 blockers）：玩家走進道具範圍就推回外圈，不會穿過道具
+  for (const b of L.env.blockers ?? []) {
+    const bx = p.x - b.x, bz = p.z - b.z;
+    const bd = Math.hypot(bx, bz);
+    const min = b.r + PROP_GAP;
+    if (bd < min && bd > 0.001) { p.x = b.x + bx / bd * min; p.z = b.z + bz / bd * min; }
+  }
   if (L.phase !== 'explore') return;
   const g = L.env.guardianPos;
   const dx = p.x - g.x, dz = p.z - g.z;

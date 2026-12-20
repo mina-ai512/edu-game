@@ -161,7 +161,9 @@ function deckPattern(ctx, station) {
 
 // 站外圍的背景道具：列出 { name, a(度，0=出生點方向), r, scale } 即可。
 // 沒有對應 glb 時直接略過；道具一律放在玩家走不到的外圍（radius 之外），所以不需要碰撞圈。
+// 回傳每個道具在地面上的圓形範圍 [{ x, z, r }]，需要擋路的站（目前只有土星）可以拿去做碰撞；其他站忽略回傳值。
 export function addProps(group, heightAt, specs) {
+  const footprints = [];
   for (const spec of specs) {
     const model = getModel(spec.name);
     if (!model) continue;
@@ -172,7 +174,8 @@ export function addProps(group, heightAt, specs) {
     for (let i = 0; i < 4; i++) {
       y = Math.max(y, heightAt(x + Math.cos(i * Math.PI / 2) * 1.2, z + Math.sin(i * Math.PI / 2) * 1.2));
     }
-    model.position.set(x, y, z);
+    // sink：道具往下沉一點，凹凸地面上的底座才不會懸空（沒設定就是 0，其他站不受影響）
+    model.position.set(x, y - (spec.sink ?? 0), z);
     model.rotation.y = Math.atan2(-x, -z) + (spec.yaw ?? 0);   // 正面朝向場地中心
     model.scale.setScalar(spec.scale ?? 1);
     model.traverse((o) => {
@@ -180,8 +183,12 @@ export function addProps(group, heightAt, specs) {
       o.castShadow = true;
       o.receiveShadow = QUALITY.shadows;
     });
+    // 量道具的水平大小（含縮放），取較寬的一邊的一半當作地面上的圓形範圍
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    footprints.push({ x, z, r: Math.max(size.x, size.z) / 2 });
     group.add(model);
   }
+  return footprints;
 }
 
 export function addDeck(group, station, radius) {

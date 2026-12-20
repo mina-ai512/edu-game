@@ -211,7 +211,15 @@ const PROPS = {
   earthSite: [{ name: 'p_earth_launch_tower', a: -152, r: 33, scale: 1.2 }, { name: 'p_earth_observatory', a: 120, r: 31, scale: 1.1 }, { name: 'p_earth_dish', a: 178, r: 30, scale: 1.3 }],
   mars: [{ name: 'p_mars_rover', a: -105, r: 30 }, { name: 'p_mars_habitat', a: 75, r: 33 }, { name: 'p_mars_arch', a: 200, r: 33 }],
   jupiter: [{ name: 'p_jupiter_balloon_tower', a: -125, r: 21 }, { name: 'p_jupiter_storm_tower', a: 130, r: 21 }],
-  saturn: [{ name: 'p_saturn_ice_cluster', a: -120, r: 25.5 }, { name: 'p_saturn_beacon', a: 125, r: 25.5 }, { name: 'p_saturn_ring_rock', a: 175, r: 25.5 }],
+  // 土星站：島的平台只到半徑 21.5，再往外就是往下掉的懸崖。
+  // 道具整個放在平台上（中心 r 約 18～19，加上道具半徑也不超過 21），不會伸出島緣懸空；
+  // 玩家走得到平台，所以 buildSaturn 會把道具範圍交給 level.js 擋住玩家，避免穿過道具。
+  // a 接近 ±155：傳送門左右兩側，出生點往前看就在視野內，手機直立也看得到。
+  saturn: [
+    { name: 'p_saturn_ice_cluster', a: -155, r: 18.2, scale: 1.6 },              // 傳送門左後方（放大，才不會和地上的冰晶混在一起）
+    { name: 'p_saturn_beacon', a: 152, r: 18.2, scale: 1.4 },                    // 傳送門右後方
+    { name: 'p_saturn_ring_rock', a: 115, r: 19.0, scale: 1.4, sink: 0.15 },     // 右側，往右看就看得到（地面較凹凸，稍微下沉才不會有一角懸空）
+  ],
   uranus: [{ name: 'p_uranus_crystal_lamp', a: 150, r: 21 }, { name: 'p_uranus_orrery', a: -80, r: 21.5 }],
   neptune: [{ name: 'p_neptune_windvane', a: -130, r: 21 }, { name: 'p_neptune_sail_tower', a: 140, r: 21.2 }],
 };
@@ -649,7 +657,7 @@ function buildSaturn() {
     colors: [0x8fe8ff, 0xb9a0ff, 0xe3f6ff], scale: (rg) => { const s = 0.4 + rg() * 0.5; return [s, 0.7 + rg() * 1.8, s]; }, sink: 0.1, yTilt: 0.5,
   });
   group.add(crystalsEdge, crystalsIn);
-  addProps(group, heightAt, PROPS.saturn);   // 背景道具（島緣）
+  const propBlockers = addProps(group, heightAt, PROPS.saturn);   // 平台上的道具；回傳的範圍用來擋住玩家
 
   // 周圍懸浮冰塊（會緩緩漂動自轉）
   const chunkCount = QUALITY.low ? 24 : 44;
@@ -704,6 +712,7 @@ function buildSaturn() {
 
   return {
     group, heightAt, radius: R, ...layout(P, heightAt),
+    blockers: propBlockers,   // 只有土星站有：玩家走到道具旁會被擋住（level.js 的 applyBounds）
     background: new THREE.Color(0x070617),
     fog: new THREE.FogExp2(0x160f3a, 0.0042),
     sunLight: lights.sun,
